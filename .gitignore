@@ -1,0 +1,78 @@
+# ─── Secrets & credentials ────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+token.json
+service_account.json
+gcp-*.json
+client_secret*.json
+
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# ─── Alembic ──────────────────────────────────────────────────────────────────
+# No ignorar versions/ — las migraciones deben versionarse
+# Solo ignorar artefactos temporales
+*.pyc
+
+# ─── Node / Next.js ───────────────────────────────────────────────────────────
+node_modules/
+.next/
+out/
+.turbo/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+*.tsbuildinfo
+next-env.d.ts
+
+# ─── Docker ───────────────────────────────────────────────────────────────────
+.docker/
+# No ignorar docker-compose.yml ni Dockerfile — deben versionarse
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+pip-log.txt
+
+# ─── IDE ──────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# ─── OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V9
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
