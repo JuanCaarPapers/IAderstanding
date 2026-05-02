@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, health, projects
+from app.api.routes import auth, brief, digest, health, projects
 from app.core.config import settings
 from app.db.session import engine
 from app.db.base import Base
@@ -34,3 +34,5 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(projects.router)
+app.include_router(digest.router)
+app.include_router(brief.router)

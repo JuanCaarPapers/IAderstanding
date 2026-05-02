@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     GOOGLE_REDIRECT_URI: str = "http://localhost:8000/api/auth/google/callback"
 
     ANTHROPIC_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
+    GOOGLE_API_KEY: str = ""          # Gemini generative AI — distinto de GOOGLE_CLIENT_ID (OAuth)
+    LLM_PROVIDER: str = "anthropic"   # "anthropic" | "openai" | "google"
 
     APP_ENV: str = "development"
     APP_VERSION: str = "0.1.0"
