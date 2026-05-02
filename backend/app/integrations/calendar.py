@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime, timedelta, timezone
 
 from google.oauth2.credentials import Credentials
@@ -64,6 +66,21 @@ class CalendarConnector:
 
             return [self._parse_event(e) for e in response.get("items", [])]
         except Exception as exc:
+            raise CalendarConnectorError(f"Calendar API error: {exc}") from exc
+
+    async def get_event_by_id(self, event_id: str) -> CalendarEvent | None:
+        """Obtiene un evento por su ID. Devuelve None si no existe."""
+        try:
+            event = (
+                self._service.events()
+                .get(calendarId="primary", eventId=event_id)
+                .execute()
+            )
+            return self._parse_event(event)
+        except Exception as exc:
+            error_str = str(exc)
+            if "404" in error_str or "notFound" in error_str:
+                return None
             raise CalendarConnectorError(f"Calendar API error: {exc}") from exc
 
     async def get_events_range(self, days: int = 7) -> list[CalendarEvent]:
