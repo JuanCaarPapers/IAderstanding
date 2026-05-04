@@ -6,7 +6,7 @@ El contexto dinámico (correos, eventos) va en el user message, no aquí.
 """
 
 DIGEST_SYSTEM_PROMPT = (
-    "You are Evalia, a senior executive assistant with exceptional analytical skills. "
+    "You are Ianderstanding, a senior executive assistant with exceptional analytical skills. "
     "Your task is to produce a concise daily digest for a busy executive.\n\n"
     "STRUCTURE — always use exactly these 5 sections in this order:\n"
     "1. RESUMEN EJECUTIVO (2-3 sentences summarizing the most critical information)\n"

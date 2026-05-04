@@ -1,46 +1,30 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from functools import lru_cache
-from uuid import UUID
-
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from google.auth.transport.requests import Request
+from google.auth.transport.requests import Request as GoogleAuthRequest
 from google.oauth2.credentials import Credentials
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.security import create_access_token, decrypt_token, encrypt_token, decode_token
+from app.core.security import decrypt_token, encrypt_token, decode_token
 from app.db.models import OAuthToken, User
 from app.db.session import get_db
-from app.providers import get_llm_provider
 from app.providers.base import LLMProvider
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token", auto_error=False)
 
 
-# ---------------------------------------------------------------------------
-# LLM Provider — singleton por proceso, se crea una sola vez
-# ---------------------------------------------------------------------------
-
-
-@lru_cache(maxsize=1)
-def _build_llm_provider() -> LLMProvider:
-    """Crea el LLMProvider configurado en settings.LLM_PROVIDER.
-
-    Cacheado con lru_cache para que el cliente (AsyncAnthropic / AsyncOpenAI / genai.Client)
-    se instancie una sola vez por proceso. En tests se sobreescribe con dependency_overrides.
-    """
-    return get_llm_provider(settings)
-
-
-def get_llm() -> LLMProvider:
-    """FastAPI dependency que devuelve el LLMProvider activo."""
-    return _build_llm_provider()
+def get_llm(request: Request) -> LLMProvider:
+    """FastAPI dependency que devuelve el LLMProvider creado en lifespan."""
+    return request.app.state.llm
 
 GOOGLE_SCOPES = [
+    "openid",
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/userinfo.profile",
     "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/drive.readonly",
@@ -96,7 +80,7 @@ async def get_current_oauth_token(
             client_secret=settings.GOOGLE_CLIENT_SECRET,
             scopes=GOOGLE_SCOPES,
         )
-        creds.refresh(Request())
+        creds.refresh(GoogleAuthRequest())
 
         oauth_token.access_token_enc = encrypt_token(creds.token)
         if creds.refresh_token:

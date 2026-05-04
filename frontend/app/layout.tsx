@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Evalia",
+  title: "Ianderstanding",
   description: "Executive project assistant",
 };
 

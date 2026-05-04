@@ -1,4 +1,4 @@
-# Evalia — Executive Project Assistant (MVP Local)
+# Ianderstanding — Executive Project Assistant (MVP Local)
 
 Asistente ejecutivo que agrega contexto de Google Workspace (Gmail, Calendar, Drive) para generar digests diarios, briefings pre-reunión y vistas de portfolio. MVP local sobre Docker Compose.
 
@@ -218,10 +218,10 @@ pytest tests/test_health.py -v     # un archivo concreto
 docker compose logs -f backend
 
 # Acceder a la DB directamente
-docker compose exec db psql -U evalia -d evalia_db
+docker compose exec db psql -U ianderstanding -d ianderstanding_db
 
 # Verificar tokens cifrados (deben ser bytes, no texto plano)
-docker compose exec db psql -U evalia -d evalia_db -c "SELECT user_id, expires_at, scopes FROM oauth_tokens;"
+docker compose exec db psql -U ianderstanding -d ianderstanding_db -c "SELECT user_id, expires_at, scopes FROM oauth_tokens;"
 
 # Crear nueva migración (requiere DB activa)
 docker compose exec backend alembic revision -m "descripcion"

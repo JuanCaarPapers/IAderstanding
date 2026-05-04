@@ -50,6 +50,9 @@ class OpenAIProvider(LLMProvider):
         )
         return self._parse(response)
 
+    async def aclose(self) -> None:
+        await self._client.close()
+
     def _parse(self, response: object) -> LLMResponse:
         choice = response.choices[0]
         usage = response.usage

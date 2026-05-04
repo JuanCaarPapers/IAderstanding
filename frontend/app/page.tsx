@@ -3,7 +3,7 @@ export default function Home() {
 
   return (
     <main style={{ fontFamily: "system-ui", padding: "2rem", maxWidth: "600px", margin: "0 auto" }}>
-      <h1>Evalia</h1>
+      <h1>Ianderstanding</h1>
       <p>Executive project assistant — MVP en construcción.</p>
       <p>
         <a href={`${apiUrl}/api/docs`}>API Docs (Swagger)</a>

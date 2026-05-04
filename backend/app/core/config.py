@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    DATABASE_URL: str = "postgresql+asyncpg://evalia:evalia_secret@db:5432/evalia_db"
+    DATABASE_URL: str = "postgresql+asyncpg://ianderstanding:change_me_in_production@db:5432/ianderstanding_db"
     SECRET_KEY: str = "change_me"
     JWT_EXPIRE_MINUTES: int = 60
 

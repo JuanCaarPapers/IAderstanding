@@ -1,19 +1,19 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+File guides Claude Code when working with repo code.
 
 ## Project Overview
 
-**Evalia** is an executive project assistant that aggregates context from Google Workspace (Gmail, Calendar, Drive) to automate pre-meeting briefings, daily digests, and portfolio status reports.
+**Ianderstanding** = executive PA. Aggregates Google Workspace (Gmail, Calendar, Drive) for pre-meeting briefs, daily digests, portfolio reports.
 
-Documentation lives in the cowork folder at `/Users/juang/Documents/Claude/Projects/🤖 Evalia: Idesrtanding/`. The **Notion roadmap** (https://www.notion.so/Iaderstanding-34bdf2c66d9780d4b9fee591dcbd7d34) is the single source of truth for task status — consult it before starting work and update it after completing tasks.
+Docs live in cowork folder: `/Users/juang/Documents/Claude/Projects/🤖 Ianderstanding: Idesrtanding/`. **Notion roadmap** (https://www.notion.so/Iaderstanding-34bdf2c66d9780d4b9fee591dcbd7d34) = source of truth for task status — check before starting, update after completing.
 
 ## Tech Stack
 
 - **Backend**: FastAPI (Python 3.12) — `backend/`
 - **Frontend**: Next.js 14 App Router — `frontend/`
 - **LLM**: Claude Sonnet 4.6 (synthesis) + Claude Haiku 4.5 (routing)
-- **Database**: PostgreSQL 16 + SQLAlchemy async + Alembic
+- **Database**: PostgreSQL 16 + SQLAlchemy async + Alembic — DB name: `ianderstanding_db`, user: `ianderstanding`
 - **Auth**: OAuth 2.0 Google Workspace; tokens encrypted with Fernet in `oauth_tokens` table
 - **Infrastructure**: Docker Compose local MVP
 
@@ -45,11 +45,11 @@ cd frontend && npm install && npm run dev
 
 ## Architecture
 
-FastAPI is the central orchestrator. Request flow:
+FastAPI orchestrates. Request flow:
 
 1. Web or Telegram → FastAPI (JWT verified via `Depends(get_current_user)`)
-2. **Haiku 4.5 Project Router** classifies email/event/query to project (cheap pre-routing)
-3. Google connectors fetch data — OAuth tokens decrypted in memory, **never reach LLM**
+2. **Haiku 4.5 Project Router** classifies email/event/query → project (cheap pre-route)
+3. Google connectors fetch data — OAuth tokens decrypted in memory, never reach LLM
 4. FastAPI assembles context + static system prompt → Claude API
 5. Response logged to `AuditLog`; result returned to channel
 
@@ -70,7 +70,7 @@ FastAPI is the central orchestrator. Request flow:
 
 ### To implement (Fase 1+)
 
-- `app/services/` — one service file per agent module (digest, brief, portfolio, report, chat)
+- `app/services/` — one service file per module (digest, brief, portfolio, report, chat)
 - `app/prompts/` — one file per module with `MODULE_SYSTEM_PROMPT` constant
 - `app/api/routes/` — endpoints per module
 
@@ -87,11 +87,11 @@ FastAPI is the central orchestrator. Request flow:
 
 ## Key Patterns
 
-**All protected endpoints** use `Depends(get_current_user)`; admin endpoints use `Depends(get_admin_user)`.
+Protected endpoints use `Depends(get_current_user)`; admin use `Depends(get_admin_user)`.
 
-**OAuth token lifecycle:** `get_current_oauth_token` → decrypts from DB → refreshes via Google if <5min expiry → returns plain string **only in memory**. Token is never logged, never passed to Claude.
+OAuth token lifecycle: `get_current_oauth_token` → decrypts from DB → refreshes via Google if <5min expiry → returns plain string in memory. Token never logged, never passed to Claude.
 
-**Every Claude API call** must use this structure:
+Every Claude API call:
 ```python
 response = await client.messages.create(
     model="claude-sonnet-4-20250514",
@@ -100,14 +100,14 @@ response = await client.messages.create(
 )
 ```
 
-**Every response** must include `sources: list[Source]` field. Every call must write an `AuditLog` (even on failure).
+Every response includes `sources: list[Source]` field. Every call writes `AuditLog` (even on failure).
 
 ## Critical Constraints
 
 - OAuth tokens → never in LLM context, logs, or DB plaintext
 - Email/doc bodies → never stored in DB (only metadata: from, subject, date, id)
-- Gmail connector always uses `format="metadata"` — **never** `format="full"`
-- Calendar writes require explicit user confirmation before execution
+- Gmail connector always uses `format="metadata"` — never `format="full"`
+- Calendar writes require explicit user confirmation
 - System prompts must be static string constants — no f-strings (breaks prompt caching)
 - `cache_control: {"type": "ephemeral"}` on every system block; target >80% hit rate
 - Temperature = 0.7; never exceed 0.8
@@ -116,25 +116,26 @@ response = await client.messages.create(
 
 ## Environment Variables
 
-Copy `.env.example` → `.env` and fill in:
-- `SECRET_KEY` — generate with `python3 -c "import secrets; print(secrets.token_hex(32))"`
+Copy `.env.example` → `.env` and fill:
+- `SECRET_KEY` — `python3 -c "import secrets; print(secrets.token_hex(32))"`
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — from Google Cloud Console
 - `GOOGLE_REDIRECT_URI` — `http://localhost:8000/api/auth/google/callback`
 - `ANTHROPIC_API_KEY`
+- `POSTGRES_USER=ianderstanding` · `POSTGRES_DB=ianderstanding_db` — these are the canonical DB credentials; never use legacy product names in any config
 
-Google Cloud APIs to enable: Gmail API, Google Calendar API, Google Drive API.
+Enable Google Cloud APIs: Gmail API, Google Calendar API, Google Drive API.
 
 ## Decision Gate (before Fase 1)
 
-All must pass before implementing any agent module:
+All must pass before agent module work:
 1. `docker compose up --build` — all 3 containers healthy
 2. `GET /api/health` → `{"status": "ok"}`
-3. OAuth flow complete → tokens stored encrypted in DB (verify with psql: should be binary, not plaintext)
-4. `GmailConnector.get_unread_emails()` returns `EmailMetadata` list with no body content
+3. OAuth flow complete → tokens stored encrypted in DB (verify via psql: binary, not plaintext)
+4. `GmailConnector.get_unread_emails()` returns `EmailMetadata` list, no body content
 5. `CalendarConnector.get_todays_events()` returns events
 6. Project CRUD working end-to-end
 7. `pytest` → 2/2 passed
 
 ## Cost Target
 
-< $0.25/user/day via prompt caching + Haiku for routing + 50-email caps.
+< $0.25/user/day via prompt caching + Haiku routing + 50-email caps.

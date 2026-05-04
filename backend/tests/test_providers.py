@@ -23,6 +23,14 @@ from app.providers.factory import get_llm_provider
 # ---------------------------------------------------------------------------
 
 
+class DummyProvider(LLMProvider):
+    async def synthesize(self, system_prompt: str, user_content: str) -> LLMResponse:
+        return LLMResponse(content="", model="dummy", tokens_input=0, tokens_output=0)
+
+    async def classify(self, text: str, options: list[str]) -> LLMResponse:
+        return LLMResponse(content="unknown", model="dummy", tokens_input=0, tokens_output=0)
+
+
 def _make_anthropic_response(
     text: str = "respuesta",
     input_tokens: int = 100,
@@ -81,6 +89,18 @@ def _make_google_response(
     response.text = text
     response.usage_metadata = usage
     return response
+
+
+# ---------------------------------------------------------------------------
+# LLMProvider base contract
+# ---------------------------------------------------------------------------
+
+
+class TestLlmProviderBase:
+    async def test_default_aclose_is_noop_for_providers_without_client_close(self):
+        provider = DummyProvider()
+
+        assert await provider.aclose() is None
 
 
 # ---------------------------------------------------------------------------
@@ -170,6 +190,13 @@ class TestAnthropicProvider:
         _, kwargs = mock_client.messages.create.call_args
         assert kwargs["model"] == AnthropicProvider.ROUTING_MODEL
 
+    async def test_aclose_closes_underlying_client(self, mock_client):
+        provider = AnthropicProvider(api_key="sk-test")
+
+        await provider.aclose()
+
+        mock_client.aclose.assert_awaited_once()
+
 
 # ---------------------------------------------------------------------------
 # OpenAIProvider
@@ -227,6 +254,13 @@ class TestOpenAIProvider:
 
         _, kwargs = mock_client.chat.completions.create.call_args
         assert kwargs["model"] == OpenAIProvider.SYNTHESIS_MODEL
+
+    async def test_aclose_closes_underlying_client(self, mock_client):
+        provider = OpenAIProvider(api_key="sk-test")
+
+        await provider.aclose()
+
+        mock_client.close.assert_awaited_once()
 
 
 # ---------------------------------------------------------------------------

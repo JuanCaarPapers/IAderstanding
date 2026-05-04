@@ -52,3 +52,6 @@ class LLMProvider(ABC):
         Devuelve uno de los valores de `options` o la cadena 'unknown'.
         """
         ...
+
+    async def aclose(self) -> None:
+        """Libera conexiones del cliente HTTP subyacente. Sobreescribir si el cliente lo soporta."""

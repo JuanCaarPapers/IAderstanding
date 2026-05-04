@@ -7,16 +7,19 @@ from app.api.routes import auth, brief, digest, health, projects
 from app.core.config import settings
 from app.db.session import engine
 from app.db.base import Base
+from app.providers import get_llm_provider
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.llm = get_llm_provider(settings)
     yield
+    await app.state.llm.aclose()
     await engine.dispose()
 
 
 app = FastAPI(
-    title="Evalia API",
+    title="Ianderstanding API",
     version=settings.APP_VERSION,
     docs_url="/api/docs",
     redoc_url="/api/redoc",

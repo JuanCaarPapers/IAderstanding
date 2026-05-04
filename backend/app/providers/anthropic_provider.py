@@ -61,6 +61,9 @@ class AnthropicProvider(LLMProvider):
         )
         return self._parse(response)
 
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
     def _parse(self, response: anthropic.types.Message) -> LLMResponse:
         usage = response.usage
         return LLMResponse(
