@@ -1,6 +1,8 @@
 """Endpoint GET /api/brief/{event_id} — genera el briefing previo a una reunión."""
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,8 +19,11 @@ router = APIRouter(prefix="/api/brief", tags=["brief"])
 
 class BriefResponse(BaseModel):
     content: str
+    generated_at: datetime
     event_id: str
     event_title: str
+    project_id: str | None = None
+    project_name: str | None = None
     sources: list[Source]
 
 
@@ -54,7 +59,10 @@ async def get_brief(
 
     return BriefResponse(
         content=result.content,
+        generated_at=result.generated_at,
         event_id=result.event_id,
         event_title=result.event_title,
+        project_id=result.project_id,
+        project_name=result.project_name,
         sources=result.sources,
     )

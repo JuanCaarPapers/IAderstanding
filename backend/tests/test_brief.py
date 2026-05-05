@@ -14,6 +14,7 @@ import pytest
 
 from app.db.models import AuditLog, Project, User
 from app.integrations.calendar import CalendarConnectorError, CalendarEvent
+from app.integrations.drive import DriveConnectorError, DriveDocMetadata
 from app.integrations.gmail import EmailMetadata, GmailConnectorError
 from app.providers.base import LLMResponse
 from app.services.brief import (
@@ -97,12 +98,27 @@ def _make_email(
     )
 
 
+def _make_doc(
+    id: str = "doc-1",
+    name: str = "Alpha plan",
+    url: str = "https://drive.google.com/doc/1",
+) -> DriveDocMetadata:
+    return DriveDocMetadata(
+        id=id,
+        name=name,
+        web_view_link=url,
+        mime_type="application/vnd.google-apps.document",
+        modified_time=datetime(2024, 2, 19, 10, 0, tzinfo=timezone.utc),
+    )
+
+
 def _make_project(
     name: str = "Alpha",
     keywords: list[str] | None = None,
     participants: list[str] | None = None,
 ) -> Project:
     project = MagicMock(spec=Project)
+    project.id = uuid.uuid4()
     project.name = name
     project.keywords = keywords or ["Alpha", "Q1"]
     project.participants = participants or []
@@ -281,6 +297,14 @@ class TestGenerateBrief:
             mock_cls.return_value = instance
             yield instance
 
+    @pytest.fixture(autouse=True)
+    def mock_drive(self):
+        with patch("app.services.brief.DriveConnector") as mock_cls:
+            instance = AsyncMock()
+            instance.search_docs_by_keywords = AsyncMock(return_value=[])
+            mock_cls.return_value = instance
+            yield instance
+
     async def test_success_returns_brief_result(self, mock_calendar, mock_gmail):
         event = _make_event()
         mock_calendar.get_event_by_id = AsyncMock(return_value=event)
@@ -298,6 +322,7 @@ class TestGenerateBrief:
         assert result.content == "Mi briefing"
         assert result.event_id == "event-42"
         assert result.event_title == "Project Alpha Review"
+        assert result.generated_at is not None
         # at least the event source
         assert any(s.type == "event" for s in result.sources)
 
@@ -443,6 +468,115 @@ class TestGenerateBrief:
         types = {s.type for s in result.sources}
         assert "event" in types
         assert "email" in types
+
+    async def test_uses_haiku_router_project_when_available(self, mock_calendar, mock_gmail):
+        event = _make_event(title="Ambiguous planning session")
+        project = _make_project(name="Alpha", keywords=["alpha-keyword", "roadmap"])
+        mock_calendar.get_event_by_id = AsyncMock(return_value=event)
+        mock_gmail.get_emails_by_keywords = AsyncMock(return_value=[])
+        llm = _make_llm()
+        llm.classify = AsyncMock(
+            return_value=LLMResponse(
+                content="Alpha",
+                model="routing",
+                tokens_input=7,
+                tokens_output=2,
+            )
+        )
+
+        result = await generate_brief(
+            event_id="event-42",
+            user=_make_user(),
+            access_token="tok",
+            llm=llm,
+            db=_make_db(projects=[project]),
+        )
+
+        keywords_used = mock_gmail.get_emails_by_keywords.call_args[0][0]
+        assert "alpha-keyword" in keywords_used
+        assert result.project_name == "Alpha"
+        assert result.project_id == str(project.id)
+
+    async def test_router_unknown_falls_back_without_project(self, mock_calendar, mock_gmail):
+        event = _make_event(title="Quarterly strategy session")
+        mock_calendar.get_event_by_id = AsyncMock(return_value=event)
+        mock_gmail.get_emails_by_keywords = AsyncMock(return_value=[])
+        llm = _make_llm()
+        llm.classify = AsyncMock(
+            return_value=LLMResponse(
+                content="unknown",
+                model="routing",
+                tokens_input=7,
+                tokens_output=2,
+            )
+        )
+
+        result = await generate_brief(
+            event_id="event-42",
+            user=_make_user(),
+            access_token="tok",
+            llm=llm,
+            db=_make_db(projects=[_make_project(name="Alpha")]),
+        )
+
+        assert result.project_name is None
+        assert result.project_id is None
+
+    async def test_router_failure_is_tolerated(self, mock_calendar, mock_gmail):
+        event = _make_event(title="Quarterly strategy session")
+        mock_calendar.get_event_by_id = AsyncMock(return_value=event)
+        mock_gmail.get_emails_by_keywords = AsyncMock(return_value=[])
+        llm = _make_llm()
+        llm.classify = AsyncMock(side_effect=RuntimeError("router down"))
+
+        result = await generate_brief(
+            event_id="event-42",
+            user=_make_user(),
+            access_token="tok",
+            llm=llm,
+            db=_make_db(projects=[_make_project(name="Alpha")]),
+        )
+
+        assert result.project_name is None
+
+    async def test_drive_docs_are_included_and_limited_to_5(self, mock_calendar, mock_gmail, mock_drive):
+        event = _make_event(title="Alpha planning")
+        mock_calendar.get_event_by_id = AsyncMock(return_value=event)
+        mock_gmail.get_emails_by_keywords = AsyncMock(return_value=[])
+        mock_drive.search_docs_by_keywords = AsyncMock(
+            return_value=[_make_doc(id=f"doc-{i}", name=f"Doc {i}") for i in range(5)]
+        )
+
+        result = await generate_brief(
+            event_id="event-42",
+            user=_make_user(),
+            access_token="tok",
+            llm=_make_llm(),
+            db=_make_db(projects=[_make_project(name="Alpha")]),
+        )
+
+        mock_drive.search_docs_by_keywords.assert_called_once()
+        assert mock_drive.search_docs_by_keywords.call_args.kwargs["limit"] == 5
+        assert sum(1 for s in result.sources if s.type == "doc") == 5
+
+    async def test_drive_error_is_tolerated(self, mock_calendar, mock_gmail, mock_drive):
+        event = _make_event(title="Alpha planning")
+        mock_calendar.get_event_by_id = AsyncMock(return_value=event)
+        mock_gmail.get_emails_by_keywords = AsyncMock(return_value=[])
+        mock_drive.search_docs_by_keywords = AsyncMock(
+            side_effect=DriveConnectorError("Drive down")
+        )
+
+        result = await generate_brief(
+            event_id="event-42",
+            user=_make_user(),
+            access_token="tok",
+            llm=_make_llm(),
+            db=_make_db(projects=[_make_project(name="Alpha")]),
+        )
+
+        assert isinstance(result, BriefResult)
+        assert all(s.type != "doc" for s in result.sources)
 
     async def test_uses_project_keywords_from_db(self, mock_calendar, mock_gmail):
         """Keywords from matching project are passed to Gmail."""

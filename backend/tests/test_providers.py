@@ -304,6 +304,24 @@ class TestGoogleProvider:
         _, kwargs = mock_genai_client.aio.models.generate_content.call_args
         assert kwargs["model"] == GoogleProvider.ROUTING_MODEL
 
+    async def test_uses_configured_models(self, mock_genai_client):
+        mock_genai_client.aio.models.generate_content = AsyncMock(
+            return_value=_make_google_response()
+        )
+        provider = GoogleProvider(
+            api_key="AIza-test",
+            synthesis_model="gemini-custom-synthesis",
+            routing_model="gemini-custom-routing",
+        )
+
+        await provider.synthesize("system", "user")
+        _, synth_kwargs = mock_genai_client.aio.models.generate_content.call_args
+        assert synth_kwargs["model"] == "gemini-custom-synthesis"
+
+        await provider.classify("texto", ["a", "b"])
+        _, route_kwargs = mock_genai_client.aio.models.generate_content.call_args
+        assert route_kwargs["model"] == "gemini-custom-routing"
+
     async def test_tokens_cached_always_zero(self, mock_genai_client):
         mock_genai_client.aio.models.generate_content = AsyncMock(
             return_value=_make_google_response()
@@ -325,7 +343,9 @@ class TestGetLlmProvider:
             "LLM_PROVIDER": "anthropic",
             "ANTHROPIC_API_KEY": "sk-ant",
             "OPENAI_API_KEY": "",
-            "GOOGLE_API_KEY": "",
+            "GEMINI_API_KEY": "",
+            "GEMINI_SYNTHESIS_MODEL": "gemini-3-flash-preview",
+            "GEMINI_ROUTING_MODEL": "gemini-2.5-flash-lite",
         }
         defaults.update(kwargs)
         return Settings(**defaults)
@@ -343,10 +363,31 @@ class TestGetLlmProvider:
         assert isinstance(provider, OpenAIProvider)
 
     def test_returns_google_provider(self):
-        settings = self._settings(LLM_PROVIDER="google", GOOGLE_API_KEY="AIza-test")
+        settings = self._settings(LLM_PROVIDER="google", GEMINI_API_KEY="AIza-test")
         with patch("app.providers.google_provider.genai.Client"):
             provider = get_llm_provider(settings)
         assert isinstance(provider, GoogleProvider)
+
+    def test_google_provider_uses_gemini_api_key(self):
+        settings = self._settings(LLM_PROVIDER="google", GEMINI_API_KEY="AIza-gemini")
+        with patch("app.providers.google_provider.genai.Client") as mock_client:
+            provider = get_llm_provider(settings)
+
+        assert isinstance(provider, GoogleProvider)
+        mock_client.assert_called_once_with(api_key="AIza-gemini")
+
+    def test_google_provider_uses_configured_models_from_settings(self):
+        settings = self._settings(
+            LLM_PROVIDER="google",
+            GEMINI_API_KEY="AIza-test",
+            GEMINI_SYNTHESIS_MODEL="gemini-synth",
+            GEMINI_ROUTING_MODEL="gemini-route",
+        )
+        with patch("app.providers.google_provider.genai.Client"):
+            provider = get_llm_provider(settings)
+
+        assert provider.synthesis_model == "gemini-synth"
+        assert provider.routing_model == "gemini-route"
 
     def test_raises_on_unknown_provider(self):
         settings = self._settings(LLM_PROVIDER="unknown_llm")
@@ -364,8 +405,8 @@ class TestGetLlmProvider:
             get_llm_provider(settings)
 
     def test_raises_on_missing_google_key(self):
-        settings = self._settings(LLM_PROVIDER="google", GOOGLE_API_KEY="")
-        with pytest.raises(ValueError, match="GOOGLE_API_KEY"):
+        settings = self._settings(LLM_PROVIDER="google", GEMINI_API_KEY="")
+        with pytest.raises(ValueError, match="GEMINI_API_KEY"):
             get_llm_provider(settings)
 
     def test_provider_name_case_insensitive(self):

@@ -1,6 +1,8 @@
 """Endpoint GET /api/digest — genera el digest diario del ejecutivo."""
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,11 +19,11 @@ router = APIRouter(prefix="/api/digest", tags=["digest"])
 
 class DigestResponse(BaseModel):
     content: str
+    generated_at: datetime
     sources: list[Source]
 
 
-@router.get("", response_model=DigestResponse)
-async def get_digest(
+async def _generate_digest_response(
     current_user: User = Depends(get_current_user),
     access_token: str = Depends(get_current_oauth_token),
     llm: LLMProvider = Depends(get_llm),
@@ -44,4 +46,28 @@ async def get_digest(
             detail=f"Error generando el digest: {exc}",
         )
 
-    return DigestResponse(content=result.content, sources=result.sources)
+    return DigestResponse(
+        content=result.content,
+        generated_at=result.generated_at,
+        sources=result.sources,
+    )
+
+
+@router.get("/today", response_model=DigestResponse)
+async def get_digest_today(
+    current_user: User = Depends(get_current_user),
+    access_token: str = Depends(get_current_oauth_token),
+    llm: LLMProvider = Depends(get_llm),
+    db: AsyncSession = Depends(get_db),
+) -> DigestResponse:
+    return await _generate_digest_response(current_user, access_token, llm, db)
+
+
+@router.get("", response_model=DigestResponse)
+async def get_digest(
+    current_user: User = Depends(get_current_user),
+    access_token: str = Depends(get_current_oauth_token),
+    llm: LLMProvider = Depends(get_llm),
+    db: AsyncSession = Depends(get_db),
+) -> DigestResponse:
+    return await _generate_digest_response(current_user, access_token, llm, db)

@@ -192,6 +192,7 @@ class TestGenerateDigest:
 
         assert isinstance(result, DigestResult)
         assert result.content == "Mi digest del día"
+        assert result.generated_at is not None
         # 1 email source + 1 event source
         assert len(result.sources) == 2
 

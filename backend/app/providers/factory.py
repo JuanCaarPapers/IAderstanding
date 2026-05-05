@@ -38,12 +38,16 @@ def get_llm_provider(settings: Settings) -> LLMProvider:
     if provider_name == "google":
         from app.providers.google_provider import GoogleProvider
 
-        if not settings.GOOGLE_API_KEY:
+        if not settings.GEMINI_API_KEY:
             raise ValueError(
-                "GOOGLE_API_KEY está vacío. "
+                "GEMINI_API_KEY está vacío. "
                 "Configúralo en .env para usar el proveedor 'google'."
             )
-        return GoogleProvider(api_key=settings.GOOGLE_API_KEY)
+        return GoogleProvider(
+            api_key=settings.GEMINI_API_KEY,
+            synthesis_model=settings.GEMINI_SYNTHESIS_MODEL,
+            routing_model=settings.GEMINI_ROUTING_MODEL,
+        )
 
     raise ValueError(
         f"Proveedor LLM desconocido: '{settings.LLM_PROVIDER}'. "

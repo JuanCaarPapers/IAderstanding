@@ -31,8 +31,22 @@ Edita `.env` y rellena:
 | `GOOGLE_CLIENT_ID` | Google Cloud Console → APIs & Services → Credentials |
 | `GOOGLE_CLIENT_SECRET` | Mismo lugar |
 | `ANTHROPIC_API_KEY` | console.anthropic.com |
+| `GEMINI_API_KEY` | Google AI Studio — solo si quieres probar `LLM_PROVIDER=google` |
 
 Las variables de PostgreSQL ya tienen valores por defecto funcionales para desarrollo local.
+
+### Probar con Gemini (capa gratuita)
+
+El backend soporta `LLM_PROVIDER=google` para pruebas con Gemini. La clave Gemini es distinta de OAuth Workspace.
+
+```bash
+LLM_PROVIDER=google
+GEMINI_API_KEY=tu_clave_de_google_ai_studio
+GEMINI_SYNTHESIS_MODEL=gemini-3-flash-preview
+GEMINI_ROUTING_MODEL=gemini-2.5-flash-lite
+```
+
+`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` son obligatorias para OAuth Workspace: conectar Gmail, Calendar y Drive del usuario. `GEMINI_API_KEY` es otra credencial distinta: permite llamar al modelo Gemini. Para `LLM_PROVIDER=google` necesitas ambas familias: OAuth para datos, Gemini API para IA.
 
 ### 2. Configurar Google Cloud Console
 
@@ -128,7 +142,19 @@ PUT    /api/projects/{id}         → actualizar proyecto
 DELETE /api/projects/{id}         → desactivar proyecto (soft delete)
 ```
 
+### IA Core (requieren JWT + Google OAuth)
+```
+GET  /api/digest/today            → digest diario con Gmail + Calendar
+GET  /api/digest                  → alias compatible del digest
+GET  /api/brief/{event_id}        → briefing de reunión con Gmail + Drive
+```
+
 Documentación interactiva completa: http://localhost:8000/api/docs
+
+Documentación mantenida en repo:
+
+- [API Reference](docs/api-reference.md)
+- [LLM Provider Guide](docs/llm-provider.md)
 
 ---
 

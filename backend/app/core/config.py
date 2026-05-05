@@ -14,8 +14,10 @@ class Settings(BaseSettings):
 
     ANTHROPIC_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
-    GOOGLE_API_KEY: str = ""          # Gemini generative AI — distinto de GOOGLE_CLIENT_ID (OAuth)
+    GEMINI_API_KEY: str = ""          # Google AI Studio / Gemini API — distinto de OAuth Workspace
     LLM_PROVIDER: str = "anthropic"   # "anthropic" | "openai" | "google"
+    GEMINI_SYNTHESIS_MODEL: str = "gemini-3-flash-preview"
+    GEMINI_ROUTING_MODEL: str = "gemini-2.5-flash-lite"
 
     APP_ENV: str = "development"
     APP_VERSION: str = "0.1.0"

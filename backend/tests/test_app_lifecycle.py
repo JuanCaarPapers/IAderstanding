@@ -94,3 +94,40 @@ async def test_digest_endpoint_passes_app_state_llm_provider_to_service():
         llm=llm,
         db=db,
     )
+
+
+async def test_digest_today_endpoint_is_available():
+    user = SimpleNamespace(id="user-1")
+    llm = AsyncMock()
+    db = AsyncMock()
+    main.app.state.llm = llm
+
+    async def override_user():
+        return user
+
+    async def override_token():
+        return "oauth-token"
+
+    async def override_db():
+        yield db
+
+    main.app.dependency_overrides[get_current_user] = override_user
+    main.app.dependency_overrides[get_current_oauth_token] = override_token
+    main.app.dependency_overrides[get_db] = override_db
+
+    with patch(
+        "app.api.routes.digest.generate_digest",
+        new=AsyncMock(return_value=DigestResult(content="ok", sources=[])),
+    ):
+        async with AsyncClient(
+            transport=ASGITransport(app=main.app),
+            base_url="http://test",
+        ) as client:
+            response = await client.get("/api/digest/today")
+
+    main.app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    payload = DigestResponse(**response.json())
+    assert payload.content == "ok"
+    assert payload.generated_at is not None

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,6 +28,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class DigestResult:
     content: str
+    generated_at: datetime = field(default_factory=utcnow)
     sources: list[Source] = field(default_factory=list)
 
 
@@ -122,7 +124,7 @@ async def generate_digest(
         tokens_cached=response.tokens_cached,
     )
 
-    return DigestResult(content=response.content, sources=sources)
+    return DigestResult(content=response.content, generated_at=utcnow(), sources=sources)
 
 
 # ---------------------------------------------------------------------------
