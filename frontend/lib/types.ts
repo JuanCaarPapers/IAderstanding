@@ -8,7 +8,8 @@ export interface User {
 export interface Source {
   type: 'email' | 'event' | 'doc'
   id: string
-  title: string
+  label: string
+  url?: string
 }
 
 export interface DigestResponse {
@@ -29,5 +30,16 @@ export interface Project {
   name: string
   keywords: string[]
   is_active: boolean
+  created_at: string
+}
+
+export interface AuditLogEntry {
+  id: string
+  module: string
+  sources: Source[] | null
+  tokens_input: number
+  tokens_output: number
+  tokens_cached: number
+  error: string | null
   created_at: string
 }

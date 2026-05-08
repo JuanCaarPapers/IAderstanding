@@ -38,11 +38,11 @@ export default function MeetingsSection({ token, meetings }: MeetingsSectionProp
           <li key={meeting.id} className={styles.item}>
             <div className={styles.itemLeft}>
               <span className={styles.dot} aria-hidden="true" />
-              <span className={styles.meetingTitle}>{meeting.title}</span>
+              <span className={styles.meetingTitle}>{meeting.label}</span>
             </div>
             <button
               className={styles.briefBtn}
-              onClick={() => setSelected({ id: meeting.id, title: meeting.title })}
+              onClick={() => setSelected({ id: meeting.id, title: meeting.label })}
             >
               Briefing
               <span aria-hidden="true">→</span>

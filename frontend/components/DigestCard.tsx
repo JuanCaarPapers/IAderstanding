@@ -1,9 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { getDigest } from '@/lib/api'
 import type { DigestResponse, Source } from '@/lib/types'
 import styles from './DigestCard.module.css'
+
+const STORAGE_KEY = 'ianderstanding:digest'
 
 interface DigestCardProps {
   token: string
@@ -17,12 +21,28 @@ export default function DigestCard({ token, onMeetingsFound }: DigestCardProps) 
   const [digest, setDigest] = useState<DigestResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved) {
+      try {
+        const parsed: DigestResponse = JSON.parse(saved)
+        setDigest(parsed)
+        const meetings = parsed.sources.filter(s => s.type === 'event')
+        onMeetingsFound(meetings)
+        setState('done')
+      } catch {
+        localStorage.removeItem(STORAGE_KEY)
+      }
+    }
+  }, [])
+
   async function generate() {
     setState('loading')
     setError(null)
     try {
       const data = await getDigest(token)
       setDigest(data)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
       const meetings = data.sources.filter(s => s.type === 'event')
       onMeetingsFound(meetings)
       setState('done')
@@ -100,7 +120,11 @@ export default function DigestCard({ token, onMeetingsFound }: DigestCardProps) 
                 </span>
               )}
             </div>
-            <div className={styles.content}>{digest.content}</div>
+            <div className={styles.content}>
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {digest.content}
+              </ReactMarkdown>
+            </div>
           </>
         )}
       </div>

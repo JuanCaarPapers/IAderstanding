@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { getBrief } from '@/lib/api'
 import type { BriefResponse } from '@/lib/types'
 import styles from './BriefModal.module.css'
@@ -98,12 +100,16 @@ export default function BriefModal({ token, eventId, eventTitle, onClose }: Brie
                 <div className={styles.sources}>
                   {brief.sources.map((s, i) => (
                     <span key={i} className={`${styles.sourceTag} ${styles[`source_${s.type}`]}`}>
-                      {s.type === 'email' ? '✉' : s.type === 'event' ? '◈' : '◻'} {s.title}
+                      {s.type === 'email' ? '✉' : s.type === 'event' ? '◈' : '◻'} {s.label}
                     </span>
                   ))}
                 </div>
               )}
-              <div className={styles.content}>{brief.content}</div>
+              <div className={styles.content}>
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {brief.content}
+                </ReactMarkdown>
+              </div>
             </>
           )}
         </div>
