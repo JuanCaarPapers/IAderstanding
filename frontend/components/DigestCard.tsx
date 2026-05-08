@@ -9,6 +9,10 @@ import styles from './DigestCard.module.css'
 
 const STORAGE_KEY = 'ianderstanding:digest'
 
+function isStale(generatedAt: string): boolean {
+  return new Date(generatedAt).toDateString() !== new Date().toDateString()
+}
+
 interface DigestCardProps {
   token: string
   onMeetingsFound: (meetings: Source[]) => void
@@ -107,6 +111,11 @@ export default function DigestCard({ token, onMeetingsFound }: DigestCardProps) 
 
         {state === 'done' && digest && (
           <>
+            {isStale(digest.generated_at) && (
+              <div className={styles.staleWarning}>
+                Digest del {new Date(digest.generated_at).toLocaleDateString('es-ES')} — pulsa Actualizar
+              </div>
+            )}
             <div className={styles.meta}>
               {emailCount > 0 && <span>{emailCount} emails</span>}
               {eventCount > 0 && <span>{eventCount} eventos</span>}

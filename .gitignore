@@ -76,3 +76,6 @@ pip-log.txt
 Thumbs.db
 ehthumbs.db
 Desktop.ini
+
+# ─── Agent memory (private) ───────────────────────────────────────────────────
+.claude/
