@@ -1,0 +1,591 @@
+{
+  "project": "Ianderstanding",
+  "version": "1.0",
+  "generated": "2026-05-05T00:00:00Z",
+  "phase": "1",
+  "note": "Tareas atómicas (1-2h cada una) para implementar Fase 1 MVP Core",
+  "tasks": [
+    {
+      "id": "task_1_001",
+      "title": "Move system prompts to static constants",
+      "description": "Move digest + brief prompts from inline to app/prompts/{module}.py as static strings",
+      "phase": "1",
+      "feature": "F1-002",
+      "type": "refactor",
+      "effort_hours": 1,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "backend/app/prompts/digest.py",
+        "backend/app/prompts/brief.py",
+        "backend/app/services/digest.py",
+        "backend/app/services/brief.py"
+      ],
+      "acceptance_criteria": [
+        "System prompts are constants, not f-strings",
+        "All references updated to use constants",
+        "No behavioral changes",
+        "Tests still pass"
+      ]
+    },
+    {
+      "id": "task_1_002",
+      "title": "Add cache_control to Sonnet calls",
+      "description": "Add cache_control: {type: ephemeral} to all Sonnet API calls for caching",
+      "phase": "1",
+      "feature": "F1-002",
+      "type": "feature",
+      "effort_hours": 2,
+      "status": "pending",
+      "depends_on": ["task_1_001"],
+      "files_affected": [
+        "backend/app/services/digest.py",
+        "backend/app/services/brief.py"
+      ],
+      "acceptance_criteria": [
+        "Cache control added to both digest + brief Sonnet calls",
+        "Anthropic SDK calls use cache_control param",
+        "Tests verify cache_control is set",
+        "No performance regression"
+      ]
+    },
+    {
+      "id": "task_1_003",
+      "title": "Implement cache metrics collection",
+      "description": "Track cache_creation_input_tokens vs cache_read_input_tokens in logs",
+      "phase": "1",
+      "feature": "F1-002",
+      "type": "feature",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": ["task_1_002"],
+      "files_affected": [
+        "backend/app/services/digest.py",
+        "backend/app/services/brief.py",
+        "backend/app/core/logging.py"
+      ],
+      "acceptance_criteria": [
+        "Metrics logged after each Sonnet call",
+        "Hit rate calculated (cache_read / (cache_read + cache_creation))",
+        "Dashboard or endpoint shows cache stats",
+        "Target: >80% hit rate after 5+ calls"
+      ]
+    },
+    {
+      "id": "task_1_004",
+      "title": "Create AuditLog model + migration",
+      "description": "Add AuditLog SQLAlchemy model + Alembic migration",
+      "phase": "1",
+      "feature": "F1-005",
+      "type": "feature",
+      "effort_hours": 1,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "backend/app/db/models.py",
+        "alembic/versions/audit_log_migration.py"
+      ],
+      "acceptance_criteria": [
+        "Model has: id, user_id, endpoint, method, params_hash, status_code, response_size, created_at",
+        "Migration creates table",
+        "Foreign key to users table",
+        "Indexes on user_id + endpoint + created_at"
+      ]
+    },
+    {
+      "id": "task_1_005",
+      "title": "Implement audit middleware",
+      "description": "FastAPI middleware that logs every request to AuditLog",
+      "phase": "1",
+      "feature": "F1-005",
+      "type": "feature",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": ["task_1_004"],
+      "files_affected": [
+        "backend/app/core/middleware.py",
+        "backend/app/main.py"
+      ],
+      "acceptance_criteria": [
+        "Middleware intercepts all requests",
+        "Logs: user_id, endpoint, method, status_code",
+        "No sensitive data in params_hash (tokens, passwords)",
+        "Async + non-blocking",
+        "Tests verify logging happens"
+      ]
+    },
+    {
+      "id": "task_1_006",
+      "title": "Create /api/logs endpoint (admin only)",
+      "description": "GET /api/logs endpoint to query AuditLog with filters",
+      "phase": "1",
+      "feature": "F1-005",
+      "type": "feature",
+      "effort_hours": 1,
+      "status": "pending",
+      "depends_on": ["task_1_005"],
+      "files_affected": [
+        "backend/app/api/routes/admin.py"
+      ],
+      "acceptance_criteria": [
+        "Endpoint requires admin role",
+        "Filters: user_id, endpoint, date_range, status_code",
+        "Pagination support",
+        "Returns: id, user_id, endpoint, method, status_code, created_at",
+        "Tests for access control + filtering"
+      ]
+    },
+    {
+      "id": "task_1_007",
+      "title": "Add audit logs view to dashboard",
+      "description": "Admin page showing audit logs with filters",
+      "phase": "1",
+      "feature": "F1-005",
+      "type": "feature",
+      "effort_hours": 2,
+      "status": "pending",
+      "depends_on": ["task_1_006"],
+      "files_affected": [
+        "frontend/app/admin/logs.tsx",
+        "frontend/lib/api.ts"
+      ],
+      "acceptance_criteria": [
+        "Displays audit log table",
+        "Filters by user, endpoint, date range",
+        "Pagination working",
+        "Accessible only if user is admin",
+        "Mobile responsive"
+      ]
+    },
+    {
+      "id": "task_1_008",
+      "title": "Verify token encryption in auth flow",
+      "description": "Verify OAuth tokens are Fernet-encrypted before DB save",
+      "phase": "1",
+      "feature": "F1-006",
+      "type": "testing",
+      "effort_hours": 1,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "backend/app/api/routes/auth.py",
+        "backend/tests/test_auth.py"
+      ],
+      "acceptance_criteria": [
+        "Test verifies token is encrypted (starts with 'gAAAAA')",
+        "Plaintext token never written to DB",
+        "Decryption works in service layer",
+        "Auto-refresh works correctly"
+      ]
+    },
+    {
+      "id": "task_1_009",
+      "title": "Automated check for token leakage in logs",
+      "description": "Script to scan logs + test output for plaintext tokens",
+      "phase": "1",
+      "feature": "F1-006",
+      "type": "testing",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "backend/scripts/check_token_leakage.py"
+      ],
+      "acceptance_criteria": [
+        "Script scans all log output for token patterns",
+        "CI/CD runs this as pre-commit hook",
+        "Zero false positives",
+        "Documentation for running locally"
+      ]
+    },
+    {
+      "id": "task_1_010",
+      "title": "Implement Google token auto-refresh (<5min)",
+      "description": "Check token expiry before each Google API call, refresh if <5min",
+      "phase": "1",
+      "feature": "F1-006",
+      "type": "feature",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "backend/app/core/dependencies.py",
+        "backend/app/services/oauth.py"
+      ],
+      "acceptance_criteria": [
+        "Token checked before each Google API call",
+        "Auto-refresh if expires_at - now < 5min",
+        "Refresh call successful",
+        "Tests verify refresh + retry flow"
+      ]
+    },
+    {
+      "id": "task_1_011",
+      "title": "Add /api/digest endpoint tests",
+      "description": "Unit + integration tests for digest endpoint",
+      "phase": "1",
+      "feature": "F1-001",
+      "type": "testing",
+      "effort_hours": 2,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "backend/tests/test_digest.py"
+      ],
+      "acceptance_criteria": [
+        "Test happy path: digest generated correctly",
+        "Test classification: emails mapped to projects",
+        "Test edge cases: no emails, no events, expired token",
+        "Tests mock Google API + Claude API",
+        "Coverage >80%"
+      ]
+    },
+    {
+      "id": "task_1_012",
+      "title": "Add /api/brief endpoint tests",
+      "description": "Unit + integration tests for brief endpoint",
+      "phase": "1",
+      "feature": "F1-003",
+      "type": "testing",
+      "effort_hours": 2,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "backend/tests/test_brief.py"
+      ],
+      "acceptance_criteria": [
+        "Test happy path: brief generated with context",
+        "Test with emails + docs found",
+        "Test edge cases: no context, missing event",
+        "Tests mock Google + Claude APIs",
+        "Coverage >80%"
+      ]
+    },
+    {
+      "id": "task_1_013",
+      "title": "Update API documentation (README + docs/api-reference.md)",
+      "description": "Update API docs with endpoints, examples, curl commands",
+      "phase": "1",
+      "feature": "F1-001, F1-003",
+      "type": "documentation",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "README.md",
+        "docs/api-reference.md"
+      ],
+      "acceptance_criteria": [
+        "All endpoints documented (digest, brief, projects, etc)",
+        "Example curl commands for each",
+        "Response schema shown",
+        "Error codes + meanings",
+        "Rate limits documented"
+      ]
+    },
+    {
+      "id": "task_1_014",
+      "title": "Dashboard: create projects list view",
+      "description": "Next.js component showing user's projects + keywords",
+      "phase": "1",
+      "feature": "F1-004",
+      "type": "frontend",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "frontend/app/dashboard/projects.tsx",
+        "frontend/components/ProjectCard.tsx"
+      ],
+      "acceptance_criteria": [
+        "Displays list of user's projects",
+        "Shows keywords for each project",
+        "Shows participants",
+        "Mobile responsive",
+        "CSS styling consistent with design"
+      ]
+    },
+    {
+      "id": "task_1_015",
+      "title": "Dashboard: create digest display component",
+      "description": "Component showing latest digest with email/event summaries",
+      "phase": "1",
+      "feature": "F1-004",
+      "type": "frontend",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "frontend/app/dashboard/digest.tsx",
+        "frontend/components/DigestView.tsx"
+      ],
+      "acceptance_criteria": [
+        "Displays digest text",
+        "Shows source counts (emails, events)",
+        "Can call /api/digest/today",
+        "Loading + error states",
+        "Mobile responsive"
+      ]
+    },
+    {
+      "id": "task_1_016",
+      "title": "Dashboard: create brief display from calendar",
+      "description": "Component showing brief when user clicks calendar event",
+      "phase": "1",
+      "feature": "F1-004",
+      "type": "frontend",
+      "effort_hours": 2,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "frontend/app/dashboard/calendar.tsx",
+        "frontend/components/BriefModal.tsx"
+      ],
+      "acceptance_criteria": [
+        "Calendar display with events",
+        "Click event → show brief modal",
+        "Calls /api/brief/{event_id}",
+        "Shows event details + context",
+        "Loading + error states"
+      ]
+    },
+    {
+      "id": "task_1_017",
+      "title": "Dashboard: implement OAuth login flow in UI",
+      "description": "Login page + button to start Google OAuth",
+      "phase": "1",
+      "feature": "F1-004",
+      "type": "frontend",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "frontend/app/auth/login.tsx",
+        "frontend/lib/auth.ts"
+      ],
+      "acceptance_criteria": [
+        "Login page with 'Login with Google' button",
+        "Button clicks /api/auth/google",
+        "Google consent screen appears",
+        "After consent, stores JWT in localStorage",
+        "Redirects to dashboard"
+      ]
+    },
+    {
+      "id": "task_1_018",
+      "title": "Dashboard: logout functionality",
+      "description": "Logout button + token cleanup",
+      "phase": "1",
+      "feature": "F1-004",
+      "type": "frontend",
+      "effort_hours": 0.5,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "frontend/components/Header.tsx",
+        "frontend/lib/auth.ts"
+      ],
+      "acceptance_criteria": [
+        "Logout button in header",
+        "Clears JWT from localStorage",
+        "Calls /api/auth/logout (if backend implements)",
+        "Redirects to login page"
+      ]
+    },
+    {
+      "id": "task_1_019",
+      "title": "Dashboard: add JWT middleware + ProtectedRoute",
+      "description": "Next.js middleware to check JWT before accessing dashboard",
+      "phase": "1",
+      "feature": "F1-004",
+      "type": "frontend",
+      "effort_hours": 1,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "frontend/middleware.ts",
+        "frontend/lib/auth.ts"
+      ],
+      "acceptance_criteria": [
+        "Check JWT exists in localStorage",
+        "Redirect to login if missing",
+        "Pass JWT in Authorization header for API calls",
+        "Handle expired token (logout + redirect)"
+      ]
+    },
+    {
+      "id": "task_1_020",
+      "title": "Dashboard: styling + mobile responsive",
+      "description": "CSS improvements, responsive design, consistent theme",
+      "phase": "1",
+      "feature": "F1-004",
+      "type": "frontend",
+      "effort_hours": 2,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "frontend/app/globals.css",
+        "frontend/app/page.module.css",
+        "frontend/components/*.tsx"
+      ],
+      "acceptance_criteria": [
+        "Mobile responsive (works on 320px+)",
+        "Dark mode support (optional)",
+        "Consistent color scheme + typography",
+        "No layout breaks on mobile",
+        "Lighthouse performance >80"
+      ]
+    },
+    {
+      "id": "task_1_021",
+      "title": "Backend: verify email bodies NOT persisted",
+      "description": "Audit that email bodies are never stored, only metadata",
+      "phase": "1",
+      "feature": "F1-001",
+      "type": "testing",
+      "effort_hours": 1,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "backend/app/integrations/gmail.py",
+        "backend/tests/test_integrations.py"
+      ],
+      "acceptance_criteria": [
+        "Gmail fetch uses format='metadata' only",
+        "Test verifies only from/subject/snippet stored",
+        "No full message body in DB",
+        "Automated check in CI/CD"
+      ]
+    },
+    {
+      "id": "task_1_022",
+      "title": "Backend: verify Drive docs read in-session only",
+      "description": "Verify Drive documents are not persisted, read + discard",
+      "phase": "1",
+      "feature": "F1-003",
+      "type": "testing",
+      "effort_hours": 1,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "backend/app/integrations/drive.py",
+        "backend/tests/test_integrations.py"
+      ],
+      "acceptance_criteria": [
+        "Drive docs fetched in request context only",
+        "No doc content stored in DB (only file ID + name)",
+        "Test verifies doc discarded after use",
+        "Automated check in CI/CD"
+      ]
+    },
+    {
+      "id": "task_1_023",
+      "title": "Run full test suite + verify coverage",
+      "description": "pytest all tests, check coverage >70%",
+      "phase": "1",
+      "feature": "ALL",
+      "type": "testing",
+      "effort_hours": 1,
+      "status": "pending",
+      "depends_on": [
+        "task_1_001",
+        "task_1_002",
+        "task_1_003",
+        "task_1_004",
+        "task_1_005",
+        "task_1_006",
+        "task_1_007",
+        "task_1_008",
+        "task_1_009",
+        "task_1_010",
+        "task_1_011",
+        "task_1_012"
+      ],
+      "files_affected": [],
+      "acceptance_criteria": [
+        "All tests pass",
+        "Coverage >70% (domain) >50% (overall)",
+        "No skipped tests",
+        "No lint errors"
+      ]
+    },
+    {
+      "id": "task_1_024",
+      "title": "Integration test: end-to-end digest flow",
+      "description": "E2E test: auth → digest generation → response",
+      "phase": "1",
+      "feature": "F1-001",
+      "type": "testing",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": ["task_1_011"],
+      "files_affected": [
+        "backend/tests/test_e2e_digest.py"
+      ],
+      "acceptance_criteria": [
+        "Test creates user + token",
+        "Calls /api/digest/today",
+        "Verifies response schema",
+        "Checks AuditLog entry created"
+      ]
+    },
+    {
+      "id": "task_1_025",
+      "title": "Integration test: end-to-end brief flow",
+      "description": "E2E test: auth → calendar event → brief generation",
+      "phase": "1",
+      "feature": "F1-003",
+      "type": "testing",
+      "effort_hours": 1.5,
+      "status": "pending",
+      "depends_on": ["task_1_012"],
+      "files_affected": [
+        "backend/tests/test_e2e_brief.py"
+      ],
+      "acceptance_criteria": [
+        "Test creates user + event",
+        "Calls /api/brief/{event_id}",
+        "Verifies response schema",
+        "Checks context included"
+      ]
+    },
+    {
+      "id": "task_1_026",
+      "title": "Update CLAUDE.md + AGENTS.md with Phase 1 updates",
+      "description": "Document Phase 1 completion + new patterns",
+      "phase": "1",
+      "feature": "Documentation",
+      "type": "documentation",
+      "effort_hours": 1,
+      "status": "pending",
+      "depends_on": [],
+      "files_affected": [
+        "CLAUDE.md",
+        "AGENTS.md"
+      ],
+      "acceptance_criteria": [
+        "Phase 1 features documented",
+        "Cache patterns explained",
+        "Audit logging documented",
+        "Examples + curl commands"
+      ]
+    },
+    {
+      "id": "task_1_027",
+      "title": "Update Notion Roadmap with Phase 1 completion",
+      "description": "Mark tasks done in Notion, prepare Phase 2",
+      "phase": "1",
+      "feature": "Project Management",
+      "type": "admin",
+      "effort_hours": 0.5,
+      "status": "pending",
+      "depends_on": ["task_1_023"],
+      "files_affected": [],
+      "acceptance_criteria": [
+        "All Phase 1 tasks marked done in Notion",
+        "Phase 2 tasks created + estimated",
+        "Next sprint ready to begin"
+      ]
+    }
+  ]
+}

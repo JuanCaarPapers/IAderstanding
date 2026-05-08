@@ -3,10 +3,13 @@
 Claude Code integration with Ianderstanding follows the multi-agent framework defined in **AGENTS.md**.
 
 ## Read First
+Before editing any file, read it first. Before modifying a function, grep for all     │
+│ callers. Research before you edit.  
+
 
 1. **AGENTS.md** — Constitution. All agents follow this.
 2. **.agent/project.md** — Architecture, tech stack, commands
-3. **.agent/workflows.md** — Development phases and hand-offs
+3. **.agent/workflows.md** — Development phases and pphand-offs
 4. **.agent/skills.md** — When and how to use each skill
 5. **.agent/roles.md** — Role definitions and responsibilities
 6. **.agent/done-definition.md** — Acceptance criteria
@@ -34,3 +37,12 @@ Claude Code integration with Ianderstanding follows the multi-agent framework de
 **Workflows**: Check AGENTS.md for standard 5-phase workflow (understand → plan → implement → review → integrate)
 
 **Critical**: OAuth tokens never in logs/LLM; email bodies never in DB; system prompts static strings; Temperature ≤0.7
+
+## Technical Reference Docs
+
+Before modifying API routes or DB schema, read:
+
+- **[docs/guia_api.md](docs/guia_api.md)** — Complete API reference: all endpoints, params, responses, errors, auth middlewares
+- **[docs/guia_sql.md](docs/guia_sql.md)** — Complete DB reference: all tables, columns, FK relations, ERD, safe query patterns
+
+Update these files whenever you add/modify endpoints or change the DB schema.

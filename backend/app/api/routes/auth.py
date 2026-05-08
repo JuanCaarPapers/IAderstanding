@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from google.oauth2 import id_token
@@ -11,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.dependencies import get_current_user, GOOGLE_SCOPES
-from app.core.security import create_access_token, encrypt_token
+from app.core.security import create_access_token, decrypt_token, encrypt_token
 from app.db.models import OAuthToken, User
 from app.db.session import get_db
 
@@ -97,7 +98,7 @@ async def auth_google_callback(
     await db.commit()
 
     jwt_token = create_access_token(user.id)
-    return {"access_token": jwt_token, "token_type": "bearer"}
+    return RedirectResponse(url=f"{settings.FRONTEND_URL}/auth/callback?token={jwt_token}")
 
 
 class UserResponse(BaseModel):
@@ -118,6 +119,25 @@ async def get_me(current_user: User = Depends(get_current_user)):
 
 
 @router.post("/logout")
-async def logout():
-    # El cliente elimina el JWT — no hay estado en servidor para el MVP
+async def logout(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(OAuthToken).where(OAuthToken.user_id == current_user.id))
+    oauth_token = result.scalar_one_or_none()
+
+    if oauth_token:
+        try:
+            access_token = decrypt_token(oauth_token.access_token_enc)
+            async with httpx.AsyncClient() as client:
+                await client.post(
+                    "https://oauth2.googleapis.com/revoke",
+                    params={"token": access_token},
+                    headers={"Content-Type": "application/x-www-form-urlencoded"},
+                )
+        except Exception:
+            pass  # Best-effort revocation; always delete from DB regardless
+        await db.delete(oauth_token)
+        await db.commit()
+
     return {"message": "Logged out successfully"}

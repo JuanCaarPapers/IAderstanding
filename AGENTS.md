@@ -8,6 +8,13 @@ All AI agents working on Ianderstanding must follow the same architecture, codin
 
 Source of truth: **Notion roadmap** (https://www.notion.so/Iaderstanding-34bdf2c66d9780d4b9fee591dcbd7d34) — check before starting, update after completing.
 
+## Technical Reference Docs
+
+Before modifying API routes or DB schema, read:
+
+- **[docs/guia_api.md](docs/guia_api.md)** — Complete API reference: all endpoints, params, responses, errors, auth middlewares. Update when adding/changing endpoints.
+- **[docs/guia_sql.md](docs/guia_sql.md)** — Complete DB reference: all tables, columns, FK relations, ERD, safe query patterns. Update when changing schema.
+
 ## Required Workflow
 
 All agents follow this workflow:

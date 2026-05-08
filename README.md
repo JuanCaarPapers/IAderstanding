@@ -35,18 +35,18 @@ Edita `.env` y rellena:
 
 Las variables de PostgreSQL ya tienen valores por defecto funcionales para desarrollo local.
 
-### Probar con Gemini (capa gratuita)
+### Configurar proveedor LLM
 
-El backend soporta `LLM_PROVIDER=google` para pruebas con Gemini. La clave Gemini es distinta de OAuth Workspace.
+Backend usa **Claude Sonnet 4.6** (síntesis) + **Claude Haiku 4.5** (routing) vía Anthropic API por defecto:
 
 ```bash
-LLM_PROVIDER=google
-GEMINI_API_KEY=tu_clave_de_google_ai_studio
-GEMINI_SYNTHESIS_MODEL=gemini-3-flash-preview
-GEMINI_ROUTING_MODEL=gemini-2.5-flash-lite
+LLM_PROVIDER=anthropic
+ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` son obligatorias para OAuth Workspace: conectar Gmail, Calendar y Drive del usuario. `GEMINI_API_KEY` es otra credencial distinta: permite llamar al modelo Gemini. Para `LLM_PROVIDER=google` necesitas ambas familias: OAuth para datos, Gemini API para IA.
+Para otros proveedores, ver [docs/llm-provider.md](docs/llm-provider.md).
+
+`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` son obligatorias para OAuth Workspace: conectar Gmail, Calendar y Drive del usuario. Si necesitas cambiar proveedor LLM, configura la variable `LLM_PROVIDER` y las credenciales correspondientes.
 
 ### 2. Configurar Google Cloud Console
 
@@ -118,43 +118,33 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/auth/me
 
 ---
 
-## Endpoints disponibles (Fase 0)
+## Endpoints disponibles
 
-### Salud
-```
-GET  /api/health                  → estado del servicio y DB
-```
+Resumen rápido — ver [docs/guia_api.md](docs/guia_api.md) para referencia completa con parámetros, responses y errores.
 
-### Autenticación
-```
-GET  /api/auth/google             → inicia flujo OAuth (redirect a Google)
-GET  /api/auth/google/callback    → callback OAuth, devuelve JWT
-GET  /api/auth/me                 → perfil del usuario autenticado
-POST /api/auth/logout             → cierra sesión (cliente elimina JWT)
-```
-
-### Proyectos (requieren JWT)
-```
-POST   /api/projects              → crear proyecto
-GET    /api/projects              → listar proyectos activos
-GET    /api/projects/{id}         → detalle de proyecto
-PUT    /api/projects/{id}         → actualizar proyecto
-DELETE /api/projects/{id}         → desactivar proyecto (soft delete)
-```
-
-### IA Core (requieren JWT + Google OAuth)
-```
-GET  /api/digest/today            → digest diario con Gmail + Calendar
-GET  /api/digest                  → alias compatible del digest
-GET  /api/brief/{event_id}        → briefing de reunión con Gmail + Drive
-```
+| Método | Ruta | Auth | Descripción |
+|--------|------|------|-------------|
+| GET | `/api/health` | ❌ | Estado del servicio y DB |
+| GET | `/api/auth/google` | ❌ | Inicia flujo OAuth (redirect a Google) |
+| GET | `/api/auth/google/callback` | ❌ | Callback OAuth, devuelve JWT |
+| GET | `/api/auth/me` | ✅ JWT | Perfil del usuario autenticado |
+| POST | `/api/auth/logout` | ✅ JWT | Cierra sesión y revoca token Google |
+| POST | `/api/projects` | ✅ JWT | Crear proyecto |
+| GET | `/api/projects` | ✅ JWT | Listar proyectos activos |
+| GET | `/api/projects/{id}` | ✅ JWT | Detalle de proyecto |
+| PUT | `/api/projects/{id}` | ✅ JWT | Actualizar proyecto |
+| DELETE | `/api/projects/{id}` | ✅ JWT | Desactivar proyecto (soft delete) |
+| GET | `/api/digest/today` | ✅ JWT + Google OAuth | Digest diario con Gmail + Calendar |
+| GET | `/api/digest` | ✅ JWT + Google OAuth | Alias de digest/today |
+| GET | `/api/brief/{event_id}` | ✅ JWT + Google OAuth | Briefing pre-reunión |
 
 Documentación interactiva completa: http://localhost:8000/api/docs
 
-Documentación mantenida en repo:
+Documentación técnica de referencia:
 
-- [API Reference](docs/api-reference.md)
-- [LLM Provider Guide](docs/llm-provider.md)
+- [API — Guía completa](docs/guia_api.md) — endpoints, parámetros, responses, errores, middlewares
+- [DB — Guía completa](docs/guia_sql.md) — tablas, columnas, relaciones, diagrama ERD, operaciones
+- [LLM Provider Guide](docs/llm-provider.md) — cambio entre Anthropic y Gemini
 
 ---
 
@@ -276,7 +266,7 @@ docker compose up --build backend
 | Fase | Estado | Contenido |
 |---|---|---|
 | Fase 0 — Fundamentos | ✅ Completo | Docker, OAuth, DB, proyectos, conectores Gmail/Calendar |
-| Fase 1 — MVP Core | Pendiente | Digest diario, Meeting Brief, prompt caching, dashboard web |
+| Fase 1 — MVP Core | 🔄 En marcha | ✅ F1-001 Digest, ✅ F1-003 Brief, ✅ F1-004 Dashboard web, ✅ F1-006 Auth hardening — Pendiente: F1-002 Prompt caching, F1-005 Audit logs |
 | Fase 2 — MVP Entrega | Pendiente | Portfolio, Reporting, Telegram bot, panel admin, E2E tests |
 | Fase 3 — V1 Producción | Backlog | Cloud, CI/CD, multi-tenant, observabilidad, RGPD |
 | Fase 4 — V2 Escala | Backlog | SaaS, integraciones externas, analytics |

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import google.auth.exceptions
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from google.auth.transport.requests import Request as GoogleAuthRequest
@@ -80,7 +81,15 @@ async def get_current_oauth_token(
             client_secret=settings.GOOGLE_CLIENT_SECRET,
             scopes=GOOGLE_SCOPES,
         )
-        creds.refresh(GoogleAuthRequest())
+        try:
+            creds.refresh(GoogleAuthRequest())
+        except google.auth.exceptions.RefreshError:
+            await db.delete(oauth_token)
+            await db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Google access revoked. Please reconnect.",
+            )
 
         oauth_token.access_token_enc = encrypt_token(creds.token)
         if creds.refresh_token:
